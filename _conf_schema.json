@@ -1,0 +1,14 @@
+{
+    "base_url": {
+        "description": "PJSK 数据库 API 地址",
+        "hint": "sekai-master-db-diff 数据源的基础 URL，用于获取活动/卡池/乐曲/贴纸等 JSON 数据。",
+        "type": "string",
+        "default": "https://sekai-world.github.io/sekai-master-db-diff"
+    },
+    "proxy": {
+        "description": "HTTP 代理地址",
+        "hint": "如 http://127.0.0.1:7890，留空则直连。用于访问 sekai-world API 和图片资源。",
+        "type": "string",
+        "default": ""
+    }
+}

@@ -1,0 +1,6 @@
+name: astrbot_plugin_prsk_helper
+display_name: PJSK资讯推送
+desc: PJSK（世界计划）资讯推送插件，支持活动/卡池/乐曲/贴纸提醒，可订阅群聊自动推送
+version: v1.0.0
+author: xbb
+repo: https://github.com/icexbb/astrbot_plugin_prsk_helper
