@@ -228,38 +228,45 @@ class PrskHelper(Star):
         pass
 
     @prsk.command("subscribe")
-    @filter.permission_type(filter.PermissionType.ADMIN)
     async def cmd_subscribe(self, event: AstrMessageEvent):
-        """订阅当前群聊的 PJSK 更新推送"""
+        """订阅当前会话的 PJSK 更新推送（支持群聊和私聊）"""
         unified_origin = event.unified_msg_origin
         if not unified_origin:
             yield event.plain_result("无法获取当前会话信息，请重试。")
             return
 
-        groups = self._get_subscribed_groups()
-        if unified_origin in groups:
-            yield event.plain_result("本群已订阅 PJSK 更新。")
+        # 判断会话类型
+        group_id = event.message_obj.group_id if event.message_obj else ""
+        is_group = bool(group_id)
+        chat_type = "本群" if is_group else "私聊"
+
+        subscribers = self._get_subscribed_groups()
+        if unified_origin in subscribers:
+            yield event.plain_result(f"{chat_type}已订阅 PJSK 更新。")
             return
 
         self._add_group(unified_origin)
-        yield event.plain_result("已在本群订阅 PJSK 更新信息。")
+        yield event.plain_result(f"已在{chat_type}订阅 PJSK 更新信息。")
 
     @prsk.command("unsubscribe")
-    @filter.permission_type(filter.PermissionType.ADMIN)
     async def cmd_unsubscribe(self, event: AstrMessageEvent):
-        """取消当前群聊的 PJSK 更新推送"""
+        """取消当前会话的 PJSK 更新推送（支持群聊和私聊）"""
         unified_origin = event.unified_msg_origin
         if not unified_origin:
             yield event.plain_result("无法获取当前会话信息，请重试。")
             return
 
-        groups = self._get_subscribed_groups()
-        if unified_origin not in groups:
-            yield event.plain_result("本群尚未订阅 PJSK 更新。")
+        group_id = event.message_obj.group_id if event.message_obj else ""
+        is_group = bool(group_id)
+        chat_type = "本群" if is_group else "私聊"
+
+        subscribers = self._get_subscribed_groups()
+        if unified_origin not in subscribers:
+            yield event.plain_result(f"{chat_type}尚未订阅 PJSK 更新。")
             return
 
         self._remove_group(unified_origin)
-        yield event.plain_result("已在本群取消订阅 PJSK 更新信息。")
+        yield event.plain_result(f"已在{chat_type}取消订阅 PJSK 更新信息。")
 
     @prsk.command("fetch")
     @filter.permission_type(filter.PermissionType.ADMIN)
@@ -292,53 +299,53 @@ class PrskHelper(Star):
     @prsk.command("push")
     @filter.permission_type(filter.PermissionType.ADMIN)
     async def cmd_push(self, event: AstrMessageEvent):
-        """手动执行一次定时推送，向所有已订阅群聊发送通知"""
-        groups = self._get_subscribed_groups()
-        if not groups:
-            yield event.plain_result("当前没有已订阅的群聊，请先使用 /prsk subscribe 订阅。")
+        """手动执行一次定时推送，向所有已订阅会话发送通知"""
+        subscribers = self._get_subscribed_groups()
+        if not subscribers:
+            yield event.plain_result("当前没有已订阅的会话，请先使用 /prsk subscribe 订阅。")
             return
 
-        yield event.plain_result(f"正在向 {len(groups)} 个已订阅群聊推送...")
+        yield event.plain_result(f"正在向 {len(subscribers)} 个已订阅会话推送...")
 
         result = await self._do_push()
 
         lines = ["推送执行完毕："]
         lines.append(f"数据更新: {'是' if result['version_updated'] else '否（已是最新）'}")
         lines.append(f"通知内容: {'有' if result['has_notice'] else '无（当前无新资讯）'}")
-        lines.append(f"成功推送: {result['groups_notified']} 个群")
+        lines.append(f"成功推送: {result['groups_notified']} 个会话")
         if result["errors"]:
-            lines.append(f"推送失败: {result['errors']} 个群")
+            lines.append(f"推送失败: {result['errors']} 个会话")
 
         yield event.plain_result("\n".join(lines))
 
     @prsk.command("push-schedule")
     @filter.permission_type(filter.PermissionType.ADMIN)
     async def cmd_push_schedule(self, event: AstrMessageEvent):
-        """向所有已订阅群聊推送当前活动/卡池完整资讯（等同 12:00/18:00 定点推送）"""
-        groups = self._get_subscribed_groups()
-        if not groups:
-            yield event.plain_result("当前没有已订阅的群聊，请先使用 /prsk subscribe 订阅。")
+        """向所有已订阅会话推送当前活动/卡池完整资讯（等同 12:00/18:00 定点推送）"""
+        subscribers = self._get_subscribed_groups()
+        if not subscribers:
+            yield event.plain_result("当前没有已订阅的会话，请先使用 /prsk subscribe 订阅。")
             return
 
-        yield event.plain_result(f"正在向 {len(groups)} 个已订阅群聊推送完整资讯...")
+        yield event.plain_result(f"正在向 {len(subscribers)} 个已订阅会话推送完整资讯...")
 
         result = await self._do_push(force_daily=True)
 
         lines = ["推送执行完毕："]
         lines.append(f"数据更新: {'是' if result['version_updated'] else '否（已是最新）'}")
         lines.append(f"通知内容: {'有' if result['has_notice'] else '无（当前无新资讯）'}")
-        lines.append(f"成功推送: {result['groups_notified']} 个群")
+        lines.append(f"成功推送: {result['groups_notified']} 个会话")
         if result["errors"]:
-            lines.append(f"推送失败: {result['errors']} 个群")
+            lines.append(f"推送失败: {result['errors']} 个会话")
 
         yield event.plain_result("\n".join(lines))
 
     @prsk.command("status")
     async def cmd_status(self, event: AstrMessageEvent):
-        """查看当前群聊的订阅状态"""
+        """查看当前会话的订阅状态"""
         unified_origin = event.unified_msg_origin
-        groups = self._get_subscribed_groups()
-        is_subscribed = unified_origin in groups
+        subscribers = self._get_subscribed_groups()
+        is_subscribed = unified_origin in subscribers
 
         version = self._get_version()
         version_str = f"{version.get('appVersion', '未知')}" if version else "未获取"
@@ -347,6 +354,6 @@ class PrskHelper(Star):
             f"PJSK 插件状态\n"
             f"订阅状态: {'已订阅' if is_subscribed else '未订阅'}\n"
             f"数据版本: {version_str}\n"
-            f"已订阅群数: {len(groups)}\n"
+            f"已订阅会话数: {len(subscribers)}\n"
         )
         yield event.plain_result(msg)
